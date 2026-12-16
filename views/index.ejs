@@ -1,0 +1,968 @@
+<%- include('partials/header') %>
+
+<section class="hero">
+  <h1>Student Registration &amp; Course Feedback</h1>
+  <p class="muted-text">
+    Complete either form below. Live password strength, real-time matching, interactive interests, and dual client/server validation are active.
+  </p>
+</section>
+
+<!-- Client-Side Navigation / Form View Switcher (Task 4) -->
+<div class="client-nav-bar" aria-label="Form view switcher">
+  <div class="client-tabs" role="tablist">
+    <button type="button" class="client-tab is-active" data-view="all" role="tab" aria-selected="true">
+      Show Both Forms
+    </button>
+    <button type="button" class="client-tab" data-view="registration" role="tab" aria-selected="false">
+      Registration Form
+    </button>
+    <button type="button" class="client-tab" data-view="feedback" role="tab" aria-selected="false">
+      Feedback Form
+    </button>
+  </div>
+  <span class="muted-text" id="active-view-hint">Showing both forms</span>
+</div>
+
+<div id="formsGrid" class="forms-grid">
+  <!-- ===================================================================== -->
+  <!-- Form A: Registration Form                                             -->
+  <!-- ===================================================================== -->
+  <section id="registration-section" class="card form-card" aria-labelledby="reg-heading">
+    <div class="card-header">
+      <h2 id="reg-heading">Registration Form</h2>
+      <p class="muted-text">Create an account and enroll in a Cognifyz track.</p>
+    </div>
+
+    <div
+      id="reg-dynamic-alert"
+      class="alert alert-error <%= Object.keys(regErrors).length > 0 ? '' : 'is-hidden-panel' %>"
+      role="alert"
+    >
+      <span id="reg-dynamic-alert-text">
+        Please fix the highlighted registration errors below before continuing.
+      </span>
+      <button type="button" class="alert-dismiss" data-dismiss="reg-dynamic-alert" aria-label="Dismiss alert">&times;</button>
+    </div>
+
+    <form id="registrationForm" action="/register" method="POST" novalidate>
+      <!-- Full Name -->
+      <div class="form-group <%= regErrors.fullName ? 'has-error' : '' %>">
+        <label for="reg-fullName">Full Name <span class="required">*</span></label>
+        <input
+          type="text"
+          id="reg-fullName"
+          name="fullName"
+          value="<%= regValues.fullName || '' %>"
+          placeholder="e.g. Mrunal Sharma"
+          autocomplete="name"
+        />
+        <span class="field-error" id="err-reg-fullName" aria-live="polite"><%= regErrors.fullName || '' %></span>
+      </div>
+
+      <!-- Email & Phone -->
+      <div class="form-row">
+        <div class="form-group <%= regErrors.email ? 'has-error' : '' %>">
+          <label for="reg-email">Email Address <span class="required">*</span></label>
+          <input
+            type="email"
+            id="reg-email"
+            name="email"
+            value="<%= regValues.email || '' %>"
+            placeholder="you@example.com"
+            autocomplete="email"
+          />
+          <span class="field-error" id="err-reg-email" aria-live="polite"><%= regErrors.email || '' %></span>
+        </div>
+
+        <div class="form-group <%= regErrors.phone ? 'has-error' : '' %>">
+          <label for="reg-phone">Phone (10 digits) <span class="required">*</span></label>
+          <input
+            type="tel"
+            id="reg-phone"
+            name="phone"
+            value="<%= regValues.phone || '' %>"
+            placeholder="9876543210"
+            maxlength="10"
+            autocomplete="tel"
+          />
+          <span class="field-error" id="err-reg-phone" aria-live="polite"><%= regErrors.phone || '' %></span>
+        </div>
+      </div>
+
+      <!-- Age & Course -->
+      <div class="form-row">
+        <div class="form-group <%= regErrors.age ? 'has-error' : '' %>">
+          <label for="reg-age">Age (16&ndash;100) <span class="required">*</span></label>
+          <input
+            type="number"
+            id="reg-age"
+            name="age"
+            value="<%= regValues.age || '' %>"
+            placeholder="21"
+            min="16"
+            max="100"
+          />
+          <span class="field-error" id="err-reg-age" aria-live="polite"><%= regErrors.age || '' %></span>
+        </div>
+
+        <div class="form-group <%= regErrors.course ? 'has-error' : '' %>">
+          <label for="reg-course">Course <span class="required">*</span></label>
+          <select id="reg-course" name="course">
+            <option value="">-- Select a course --</option>
+            <% options.courses.forEach((courseOption) => { %>
+              <option
+                value="<%= courseOption %>"
+                <%= regValues.course === courseOption ? 'selected' : '' %>
+              >
+                <%= courseOption %>
+              </option>
+            <% }) %>
+          </select>
+          <span class="field-error" id="err-reg-course" aria-live="polite"><%= regErrors.course || '' %></span>
+        </div>
+      </div>
+
+      <!-- Password & Confirm Password -->
+      <div class="form-row">
+        <div class="form-group <%= regErrors.password ? 'has-error' : '' %>">
+          <label for="reg-password">Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="reg-password"
+              name="password"
+              placeholder="Min 8 chars, letter & number"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              id="toggle-reg-password"
+              class="toggle-password-btn"
+              aria-label="Show password"
+              aria-pressed="false"
+            >Show</button>
+          </div>
+          <!-- Live Password Strength Indicator (Task 4) -->
+          <div class="strength-meter" id="password-strength-meter" aria-live="polite">
+            <div class="strength-header">
+              <span>Password Strength</span>
+              <span class="strength-label" id="password-strength-label">Not entered</span>
+            </div>
+            <div class="strength-bar-track">
+              <div class="strength-bar-fill" id="password-strength-bar"></div>
+            </div>
+            <ul class="strength-checklist">
+              <li id="pw-check-length">8+ characters</li>
+              <li id="pw-check-letter">Has a letter</li>
+              <li id="pw-check-number">Has a number</li>
+              <li id="pw-check-bonus">Upper/symbol bonus</li>
+            </ul>
+          </div>
+          <span class="field-error" id="err-reg-password" aria-live="polite"><%= regErrors.password || '' %></span>
+        </div>
+
+        <div class="form-group <%= regErrors.confirmPassword ? 'has-error' : '' %>">
+          <label for="reg-confirmPassword">Confirm Password <span class="required">*</span></label>
+          <div class="password-input-wrap">
+            <input
+              type="password"
+              id="reg-confirmPassword"
+              name="confirmPassword"
+              placeholder="Re-enter password"
+              autocomplete="new-password"
+            />
+            <button
+              type="button"
+              id="toggle-reg-confirmPassword"
+              class="toggle-password-btn"
+              aria-label="Show confirm password"
+              aria-pressed="false"
+            >Show</button>
+          </div>
+          <!-- Real-Time Password Match Indicator (Task 4) -->
+          <span class="match-status" id="password-match-status" aria-live="polite"></span>
+          <span class="field-error" id="err-reg-confirmPassword" aria-live="polite"><%= regErrors.confirmPassword || '' %></span>
+        </div>
+      </div>
+
+      <!-- Gender (Radio Buttons) -->
+      <div class="form-group <%= regErrors.gender ? 'has-error' : '' %>" id="group-reg-gender">
+        <span class="field-label">Gender <span class="required">*</span></span>
+        <div class="choice-group">
+          <% options.genders.forEach((genderOption, idx) => { %>
+            <label class="choice-item <%= regValues.gender === genderOption ? 'is-selected' : '' %>" for="reg-gender-<%= idx %>">
+              <input
+                type="radio"
+                id="reg-gender-<%= idx %>"
+                name="gender"
+                value="<%= genderOption %>"
+                <%= regValues.gender === genderOption ? 'checked' : '' %>
+              />
+              <span><%= genderOption %></span>
+            </label>
+          <% }) %>
+        </div>
+        <span class="field-error" id="err-reg-gender" aria-live="polite"><%= regErrors.gender || '' %></span>
+      </div>
+
+      <!-- Interactive Interests (Checkboxes) (Task 4) -->
+      <div class="form-group">
+        <div class="interests-header">
+          <span class="field-label">
+            Interests <span class="optional-tag">(Optional)</span>
+            <span class="count-badge" id="interests-count">0</span>
+          </span>
+          <div class="interests-actions">
+            <button type="button" class="mini-btn" id="select-all-interests">Select All</button>
+            <button type="button" class="mini-btn" id="clear-interests">Clear</button>
+          </div>
+        </div>
+        <div class="choice-group" id="interests-group">
+          <% const selectedInterests = Array.isArray(regValues.interests) ? regValues.interests : []; %>
+          <% options.interests.forEach((interestOption, idx) => { %>
+            <label class="choice-item interest-chip <%= selectedInterests.includes(interestOption) ? 'is-selected' : '' %>" for="reg-interest-<%= idx %>">
+              <input
+                type="checkbox"
+                id="reg-interest-<%= idx %>"
+                name="interests"
+                value="<%= interestOption %>"
+                <%= selectedInterests.includes(interestOption) ? 'checked' : '' %>
+              />
+              <span><%= interestOption %></span>
+            </label>
+          <% }) %>
+        </div>
+        <div class="interests-summary" id="interests-summary" aria-live="polite">
+          No interests selected yet
+        </div>
+      </div>
+
+      <!-- Terms Checkbox -->
+      <div class="form-group <%= regErrors.terms ? 'has-error' : '' %>" id="group-reg-terms">
+        <label class="checkbox-inline" for="reg-terms">
+          <input
+            type="checkbox"
+            id="reg-terms"
+            name="terms"
+            <%= regValues.terms ? 'checked' : '' %>
+          />
+          <span>I accept the terms and conditions <span class="required">*</span></span>
+        </label>
+        <span class="field-error" id="err-reg-terms" aria-live="polite"><%= regErrors.terms || '' %></span>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full">Register Now</button>
+    </form>
+  </section>
+
+  <!-- ===================================================================== -->
+  <!-- Form B: Feedback Form                                                 -->
+  <!-- ===================================================================== -->
+  <section id="feedback-section" class="card form-card" aria-labelledby="feedback-heading">
+    <div class="card-header">
+      <h2 id="feedback-heading">Feedback Form</h2>
+      <p class="muted-text">Share your experience and rate our learning platform.</p>
+    </div>
+
+    <div
+      id="fb-dynamic-alert"
+      class="alert alert-error <%= Object.keys(feedbackErrors).length > 0 ? '' : 'is-hidden-panel' %>"
+      role="alert"
+    >
+      <span id="fb-dynamic-alert-text">
+        Please fix the highlighted feedback errors below before continuing.
+      </span>
+      <button type="button" class="alert-dismiss" data-dismiss="fb-dynamic-alert" aria-label="Dismiss alert">&times;</button>
+    </div>
+
+    <form id="feedbackForm" action="/feedback" method="POST" novalidate>
+      <!-- Name -->
+      <div class="form-group <%= feedbackErrors.name ? 'has-error' : '' %>">
+        <label for="fb-name">Your Name <span class="required">*</span></label>
+        <input
+          type="text"
+          id="fb-name"
+          name="name"
+          value="<%= feedbackValues.name || '' %>"
+          placeholder="e.g. Aarav Patel"
+          autocomplete="name"
+        />
+        <span class="field-error" id="err-fb-name" aria-live="polite"><%= feedbackErrors.name || '' %></span>
+      </div>
+
+      <!-- Email -->
+      <div class="form-group <%= feedbackErrors.email ? 'has-error' : '' %>">
+        <label for="fb-email">Email Address <span class="required">*</span></label>
+        <input
+          type="email"
+          id="fb-email"
+          name="email"
+          value="<%= feedbackValues.email || '' %>"
+          placeholder="you@example.com"
+          autocomplete="email"
+        />
+        <span class="field-error" id="err-fb-email" aria-live="polite"><%= feedbackErrors.email || '' %></span>
+      </div>
+
+      <!-- Rating (1-5) -->
+      <div class="form-group <%= feedbackErrors.rating ? 'has-error' : '' %>" id="group-fb-rating">
+        <span class="field-label">Rating (1 = Poor, 5 = Excellent) <span class="required">*</span></span>
+        <div class="rating-options">
+          <% for (let score = 1; score <= 5; score++) { %>
+            <label class="rating-pill" for="fb-rating-<%= score %>">
+              <input
+                type="radio"
+                id="fb-rating-<%= score %>"
+                name="rating"
+                value="<%= score %>"
+                <%= String(feedbackValues.rating) === String(score) ? 'checked' : '' %>
+              />
+              <span><%= score %></span>
+            </label>
+          <% } %>
+        </div>
+        <span class="field-error" id="err-fb-rating" aria-live="polite"><%= feedbackErrors.rating || '' %></span>
+      </div>
+
+      <!-- Message -->
+      <div class="form-group <%= feedbackErrors.message ? 'has-error' : '' %>">
+        <label for="fb-message">Feedback Message <span class="required">*</span></label>
+        <textarea
+          id="fb-message"
+          name="message"
+          rows="5"
+          maxlength="1000"
+          placeholder="Write at least 5 characters about your experience..."
+        ><%= feedbackValues.message || '' %></textarea>
+        <div class="field-meta">
+          <span class="field-error" id="err-fb-message" aria-live="polite"><%= feedbackErrors.message || '' %></span>
+          <span class="char-counter" id="fb-message-count">0 / 1000</span>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-secondary btn-full">Send Feedback</button>
+    </form>
+  </section>
+</div>
+
+<!-- ========================================================================= -->
+<!-- Inline Client-Side Validation & Dynamic DOM Script (Tasks 2 & 4)          -->
+<!-- ========================================================================= -->
+<script>
+  (function () {
+    const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const PHONE_REGEX = /^\d{10}$/;
+    const PASSWORD_REGEX = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+
+    /**
+     * Shows a dismissible floating toast notification in #toast-container.
+     */
+    function showNotification(message, type) {
+      const container = document.getElementById('toast-container');
+      if (!container || typeof document.createElement !== 'function') return;
+
+      const toast = document.createElement('div');
+      toast.className = 'toast toast-' + (type || 'info');
+
+      const textSpan = document.createElement('span');
+      textSpan.textContent = message;
+
+      const closeBtn = document.createElement('button');
+      closeBtn.type = 'button';
+      closeBtn.className = 'toast-close';
+      closeBtn.setAttribute('aria-label', 'Close notification');
+      closeBtn.textContent = '\u00d7';
+      closeBtn.addEventListener('click', function () {
+        if (toast.parentNode) toast.parentNode.removeChild(toast);
+      });
+
+      toast.appendChild(textSpan);
+      toast.appendChild(closeBtn);
+      container.appendChild(toast);
+
+      if (typeof setTimeout === 'function') {
+        setTimeout(function () {
+          if (toast.parentNode) toast.parentNode.removeChild(toast);
+        }, 4000);
+      }
+    }
+
+    /**
+     * Toggles inline form alert banners.
+     */
+    function setFormAlert(alertId, textId, message, isSuccess) {
+      const alertEl = document.getElementById(alertId);
+      const textEl = document.getElementById(textId);
+      if (!alertEl) return;
+      if (!message) {
+        alertEl.classList.add('is-hidden-panel');
+        return;
+      }
+      if (textEl) textEl.textContent = message;
+      alertEl.classList.remove('is-hidden-panel', 'alert-error', 'alert-success');
+      alertEl.classList.add(isSuccess ? 'alert-success' : 'alert-error');
+    }
+
+    // Wire dismiss buttons on alert banners
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('.alert-dismiss').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const targetId = btn.getAttribute('data-dismiss');
+          const target = targetId ? document.getElementById(targetId) : null;
+          if (target) target.classList.add('is-hidden-panel');
+        });
+      });
+    }
+
+    /**
+     * Displays or clears an inline error message and visual valid/invalid states.
+     */
+    function setFieldError(errorElId, message, markSuccess) {
+      const errorEl = document.getElementById(errorElId);
+      if (!errorEl) return;
+      const groupEl = errorEl.closest('.form-group');
+      errorEl.textContent = message || '';
+      if (groupEl) {
+        groupEl.classList.toggle('has-error', Boolean(message));
+        groupEl.classList.toggle('has-success', Boolean(!message && markSuccess));
+      }
+    }
+
+    // -----------------------------------------------------------------------
+    // Client-Side Form View Switcher & Nav Section Jumping (Task 4)
+    // -----------------------------------------------------------------------
+    const formsGrid = document.getElementById('formsGrid');
+    const regSection = document.getElementById('registration-section');
+    const fbSection = document.getElementById('feedback-section');
+    const activeViewHint = document.getElementById('active-view-hint');
+    const viewTabs =
+      typeof document.querySelectorAll === 'function'
+        ? document.querySelectorAll('.client-tab')
+        : [];
+
+    function setActiveView(viewName, updateHash) {
+      if (!formsGrid || !regSection || !fbSection) return;
+      const validView =
+        viewName === 'registration' || viewName === 'feedback' ? viewName : 'all';
+
+      regSection.classList.toggle('is-hidden-panel', validView === 'feedback');
+      fbSection.classList.toggle('is-hidden-panel', validView === 'registration');
+      formsGrid.classList.toggle('single-focus', validView !== 'all');
+
+      viewTabs.forEach(function (tab) {
+        const isCurrent = tab.getAttribute('data-view') === validView;
+        tab.classList.toggle('is-active', isCurrent);
+        tab.setAttribute('aria-selected', String(isCurrent));
+      });
+
+      if (activeViewHint) {
+        activeViewHint.textContent =
+          validView === 'registration'
+            ? 'Focused on Registration Form'
+            : validView === 'feedback'
+            ? 'Focused on Feedback Form'
+            : 'Showing both forms';
+      }
+
+      if (updateHash && typeof window !== 'undefined' && window.history && window.history.replaceState) {
+        const hash = validView === 'all' ? '#all' : '#' + validView + '-section';
+        window.history.replaceState(null, '', hash);
+      }
+    }
+
+    viewTabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        setActiveView(tab.getAttribute('data-view'), true);
+      });
+    });
+
+    if (typeof document.querySelectorAll === 'function') {
+      document.querySelectorAll('[data-nav-target]').forEach(function (navLink) {
+        navLink.addEventListener('click', function (event) {
+          const target = navLink.getAttribute('data-nav-target');
+          if (formsGrid && (target === 'registration' || target === 'feedback')) {
+            event.preventDefault();
+            setActiveView(target, true);
+            const targetEl = document.getElementById(target + '-section');
+            if (targetEl && typeof targetEl.scrollIntoView === 'function') {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
+        });
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Registration Form: Password Strength, Matching, Interests & Validation
+    // -----------------------------------------------------------------------
+    const regForm = document.getElementById('registrationForm');
+    if (regForm) {
+      const regFields = {
+        fullName: document.getElementById('reg-fullName'),
+        email: document.getElementById('reg-email'),
+        phone: document.getElementById('reg-phone'),
+        age: document.getElementById('reg-age'),
+        password: document.getElementById('reg-password'),
+        confirmPassword: document.getElementById('reg-confirmPassword'),
+        course: document.getElementById('reg-course'),
+        terms: document.getElementById('reg-terms'),
+      };
+
+      const regTouched = new Set();
+
+      const regValidators = {
+        fullName() {
+          const val = regFields.fullName.value.trim();
+          if (!val) return 'Full name is required.';
+          if (val.length < 2 || val.length > 100) {
+            return 'Full name must be between 2 and 100 characters.';
+          }
+          return '';
+        },
+        email() {
+          const val = regFields.email.value.trim();
+          if (!val) return 'Email address is required.';
+          if (!EMAIL_REGEX.test(val) || val.length > 150) {
+            return 'Please enter a valid email address.';
+          }
+          return '';
+        },
+        phone() {
+          const val = regFields.phone.value.trim();
+          if (!val) return 'Phone number is required.';
+          if (!PHONE_REGEX.test(val)) {
+            return 'Phone number must be exactly 10 digits.';
+          }
+          return '';
+        },
+        age() {
+          const raw = regFields.age.value.trim();
+          const num = Number(raw);
+          if (!raw) return 'Age is required.';
+          if (!/^\d+$/.test(raw) || num < 16 || num > 100) {
+            return 'Age must be a whole number between 16 and 100.';
+          }
+          return '';
+        },
+        password() {
+          const val = regFields.password.value;
+          if (!val) return 'Password is required.';
+          if (!PASSWORD_REGEX.test(val)) {
+            return 'Password must be at least 8 characters and include a letter and a number.';
+          }
+          return '';
+        },
+        confirmPassword() {
+          const val = regFields.confirmPassword.value;
+          if (!val) return 'Please confirm your password.';
+          if (val !== regFields.password.value) {
+            return 'Passwords do not match.';
+          }
+          return '';
+        },
+        gender() {
+          const checked = regForm.querySelector('input[name="gender"]:checked');
+          return checked ? '' : 'Please select a gender option.';
+        },
+        course() {
+          return regFields.course.value ? '' : 'Please select a valid course.';
+        },
+        terms() {
+          return regFields.terms.checked
+            ? ''
+            : 'You must accept the terms and conditions.';
+        },
+      };
+
+      function validateRegField(name, showSuccess = true) {
+        const errorMsg = regValidators[name]();
+        setFieldError('err-reg-' + name, errorMsg, showSuccess);
+        return !errorMsg;
+      }
+
+      // 1) Live Password Strength Indicator
+      function updatePasswordStrength() {
+        const pwd = regFields.password ? regFields.password.value : '';
+        const labelEl = document.getElementById('password-strength-label');
+        const barEl = document.getElementById('password-strength-bar');
+        const checkLength = document.getElementById('pw-check-length');
+        const checkLetter = document.getElementById('pw-check-letter');
+        const checkNumber = document.getElementById('pw-check-number');
+        const checkBonus = document.getElementById('pw-check-bonus');
+
+        const hasLength = pwd.length >= 8;
+        const hasLetter = /[A-Za-z]/.test(pwd);
+        const hasNumber = /\d/.test(pwd);
+        const hasBonus =
+          (/[A-Z]/.test(pwd) && /[a-z]/.test(pwd)) || /[^A-Za-z0-9]/.test(pwd);
+
+        if (checkLength) checkLength.classList.toggle('is-met', hasLength);
+        if (checkLetter) checkLetter.classList.toggle('is-met', hasLetter);
+        if (checkNumber) checkNumber.classList.toggle('is-met', hasNumber);
+        if (checkBonus) checkBonus.classList.toggle('is-met', hasBonus);
+
+        const score = [hasLength, hasLetter, hasNumber, hasBonus].filter(Boolean).length;
+        const states = ['is-weak', 'is-fair', 'is-good', 'is-strong'];
+        const labels = ['Weak', 'Fair', 'Good', 'Strong'];
+
+        if (barEl) {
+          states.forEach((cls) => barEl.classList.remove(cls));
+        }
+        if (labelEl) {
+          states.forEach((cls) => labelEl.classList.remove(cls));
+        }
+
+        if (!pwd) {
+          if (labelEl) labelEl.textContent = 'Not entered';
+          return;
+        }
+
+        const idx = Math.max(0, Math.min(score - 1, 3));
+        if (barEl) barEl.classList.add(states[idx]);
+        if (labelEl) {
+          labelEl.classList.add(states[idx]);
+          labelEl.textContent = labels[idx];
+        }
+      }
+
+      // 2) Real-Time Password Matching
+      function updatePasswordMatch() {
+        const statusEl = document.getElementById('password-match-status');
+        if (!statusEl || !regFields.password || !regFields.confirmPassword) return;
+
+        const pwd = regFields.password.value;
+        const confirmPwd = regFields.confirmPassword.value;
+
+        statusEl.classList.remove('is-match', 'is-mismatch');
+
+        if (!confirmPwd) {
+          statusEl.textContent = '';
+          return;
+        }
+
+        if (pwd === confirmPwd) {
+          statusEl.textContent = 'Passwords match';
+          statusEl.classList.add('is-match');
+        } else {
+          statusEl.textContent = 'Passwords do not match';
+          statusEl.classList.add('is-mismatch');
+        }
+
+        if (regTouched.has('confirmPassword') || confirmPwd.length > 0) {
+          validateRegField('confirmPassword', true);
+        }
+      }
+
+      // 3) Show/Hide Password Toggles
+      function wirePasswordToggle(btnId, inputEl) {
+        const btn = document.getElementById(btnId);
+        if (!btn || !inputEl) return;
+        btn.addEventListener('click', function () {
+          const isHidden = inputEl.type === 'password';
+          inputEl.type = isHidden ? 'text' : 'password';
+          btn.textContent = isHidden ? 'Hide' : 'Show';
+          btn.setAttribute('aria-pressed', String(isHidden));
+        });
+      }
+
+      wirePasswordToggle('toggle-reg-password', regFields.password);
+      wirePasswordToggle('toggle-reg-confirmPassword', regFields.confirmPassword);
+
+      if (regFields.password) {
+        regFields.password.addEventListener('input', function () {
+          updatePasswordStrength();
+          updatePasswordMatch();
+          if (regTouched.has('password')) validateRegField('password', true);
+        });
+      }
+
+      if (regFields.confirmPassword) {
+        regFields.confirmPassword.addEventListener('input', function () {
+          regTouched.add('confirmPassword');
+          updatePasswordMatch();
+        });
+      }
+
+      // Initialize strength & match state if browser autofills
+      updatePasswordStrength();
+      updatePasswordMatch();
+
+      // Wire blur, input (live after touch), and change validation
+      ['fullName', 'email', 'phone', 'age', 'password', 'confirmPassword', 'course', 'terms'].forEach(
+        (name) => {
+          const el = regFields[name];
+          if (!el) return;
+
+          el.addEventListener('blur', () => {
+            regTouched.add(name);
+            validateRegField(name, true);
+            if (name === 'password' && regFields.confirmPassword.value) {
+              validateRegField('confirmPassword', true);
+            }
+          });
+
+          if (el.tagName === 'SELECT' || el.type === 'checkbox') {
+            el.addEventListener('change', () => {
+              regTouched.add(name);
+              validateRegField(name, true);
+            });
+          } else if (name !== 'password' && name !== 'confirmPassword') {
+            el.addEventListener('input', () => {
+              if (regTouched.has(name)) {
+                validateRegField(name, true);
+              }
+            });
+          }
+        }
+      );
+
+      // Gender radio selection visual highlight + validation
+      const genderRadios = regForm.querySelectorAll('input[name="gender"]');
+      genderRadios.forEach((radio) => {
+        radio.addEventListener('change', () => {
+          genderRadios.forEach((r) => {
+            const chip = r.closest ? r.closest('.choice-item') : null;
+            if (chip && chip.classList) chip.classList.toggle('is-selected', r.checked);
+          });
+          validateRegField('gender', true);
+        });
+        radio.addEventListener('blur', () => validateRegField('gender', true));
+      });
+
+      // 4) Interactive Interest Selection
+      const interestCheckboxes =
+        typeof regForm.querySelectorAll === 'function'
+          ? regForm.querySelectorAll('input[name="interests"]')
+          : [];
+      const interestsCountEl = document.getElementById('interests-count');
+      const interestsSummaryEl = document.getElementById('interests-summary');
+      const selectAllInterestsBtn = document.getElementById('select-all-interests');
+      const clearInterestsBtn = document.getElementById('clear-interests');
+
+      function updateInterestsUI() {
+        const selected = [];
+        interestCheckboxes.forEach(function (cb) {
+          const chip = cb.closest ? cb.closest('.choice-item') : null;
+          if (chip && chip.classList) {
+            chip.classList.toggle('is-selected', Boolean(cb.checked));
+          }
+          if (cb.checked) selected.push(cb.value);
+        });
+
+        if (interestsCountEl) {
+          interestsCountEl.textContent = String(selected.length);
+        }
+        if (interestsSummaryEl) {
+          if (selected.length > 0) {
+            interestsSummaryEl.textContent = 'Selected: ' + selected.join(', ');
+            interestsSummaryEl.classList.add('has-items');
+          } else {
+            interestsSummaryEl.textContent = 'No interests selected yet';
+            interestsSummaryEl.classList.remove('has-items');
+          }
+        }
+      }
+
+      interestCheckboxes.forEach(function (cb) {
+        cb.addEventListener('change', updateInterestsUI);
+      });
+
+      if (selectAllInterestsBtn) {
+        selectAllInterestsBtn.addEventListener('click', function () {
+          interestCheckboxes.forEach(function (cb) {
+            cb.checked = true;
+          });
+          updateInterestsUI();
+          showNotification('All interests selected.', 'info');
+        });
+      }
+
+      if (clearInterestsBtn) {
+        clearInterestsBtn.addEventListener('click', function () {
+          interestCheckboxes.forEach(function (cb) {
+            cb.checked = false;
+          });
+          updateInterestsUI();
+          showNotification('Interests cleared.', 'info');
+        });
+      }
+
+      updateInterestsUI();
+
+      // Validate all registration fields on submit + show dynamic alert/notification
+      regForm.addEventListener('submit', (event) => {
+        const fieldOrder = [
+          'fullName',
+          'email',
+          'phone',
+          'age',
+          'password',
+          'confirmPassword',
+          'gender',
+          'course',
+          'terms',
+        ];
+        let firstInvalidEl = null;
+        let errorCount = 0;
+
+        fieldOrder.forEach((name) => {
+          regTouched.add(name);
+          const ok = validateRegField(name, true);
+          if (!ok) {
+            errorCount += 1;
+            if (!firstInvalidEl) {
+              firstInvalidEl =
+                name === 'gender'
+                  ? regForm.querySelector('input[name="gender"]')
+                  : regFields[name];
+            }
+          }
+        });
+
+        if (errorCount > 0) {
+          event.preventDefault();
+          const msg =
+            'Please fix ' +
+            errorCount +
+            ' registration ' +
+            (errorCount === 1 ? 'error' : 'errors') +
+            ' before submitting.';
+          setFormAlert('reg-dynamic-alert', 'reg-dynamic-alert-text', msg, false);
+          showNotification(msg, 'error');
+          if (firstInvalidEl) firstInvalidEl.focus();
+        } else {
+          setFormAlert(
+            'reg-dynamic-alert',
+            'reg-dynamic-alert-text',
+            'All registration details verified! Submitting...',
+            true
+          );
+          showNotification('Registration validated — submitting form...', 'success');
+        }
+      });
+    }
+
+    // -----------------------------------------------------------------------
+    // Feedback Form: Live Char Counter, Dynamic Validation & Notifications
+    // -----------------------------------------------------------------------
+    const fbForm = document.getElementById('feedbackForm');
+    if (fbForm) {
+      const fbFields = {
+        name: document.getElementById('fb-name'),
+        email: document.getElementById('fb-email'),
+        message: document.getElementById('fb-message'),
+      };
+      const fbTouched = new Set();
+      const messageCounterEl = document.getElementById('fb-message-count');
+
+      const fbValidators = {
+        name() {
+          const val = fbFields.name.value.trim();
+          if (!val) return 'Name is required.';
+          if (val.length < 2 || val.length > 100) {
+            return 'Name must be between 2 and 100 characters.';
+          }
+          return '';
+        },
+        email() {
+          const val = fbFields.email.value.trim();
+          if (!val) return 'Email address is required.';
+          if (!EMAIL_REGEX.test(val) || val.length > 150) {
+            return 'Please enter a valid email address.';
+          }
+          return '';
+        },
+        rating() {
+          const checked = fbForm.querySelector('input[name="rating"]:checked');
+          return checked ? '' : 'Please select a rating between 1 and 5.';
+        },
+        message() {
+          const val = fbFields.message.value.trim();
+          if (!val) return 'Feedback message is required.';
+          if (val.length < 5 || val.length > 1000) {
+            return 'Message must be between 5 and 1000 characters.';
+          }
+          return '';
+        },
+      };
+
+      function updateMessageCounter() {
+        if (!messageCounterEl || !fbFields.message) return;
+        const len = fbFields.message.value.trim().length;
+        messageCounterEl.textContent = len + ' / 1000';
+        messageCounterEl.classList.toggle('is-valid', len >= 5 && len <= 1000);
+        messageCounterEl.classList.toggle('is-over', len > 1000);
+      }
+
+      function validateFbField(name, showSuccess = true) {
+        const errorMsg = fbValidators[name]();
+        setFieldError('err-fb-' + name, errorMsg, showSuccess);
+        return !errorMsg;
+      }
+
+      ['name', 'email', 'message'].forEach((name) => {
+        const el = fbFields[name];
+        if (!el) return;
+        el.addEventListener('blur', () => {
+          fbTouched.add(name);
+          validateFbField(name, true);
+        });
+        el.addEventListener('input', () => {
+          if (name === 'message') updateMessageCounter();
+          if (fbTouched.has(name)) validateFbField(name, true);
+        });
+      });
+
+      updateMessageCounter();
+
+      const ratingRadios = fbForm.querySelectorAll('input[name="rating"]');
+      ratingRadios.forEach((radio) => {
+        radio.addEventListener('change', () => validateFbField('rating', true));
+        radio.addEventListener('blur', () => validateFbField('rating', true));
+      });
+
+      fbForm.addEventListener('submit', (event) => {
+        const fieldOrder = ['name', 'email', 'rating', 'message'];
+        let firstInvalidEl = null;
+        let errorCount = 0;
+
+        fieldOrder.forEach((name) => {
+          fbTouched.add(name);
+          const ok = validateFbField(name, true);
+          if (!ok) {
+            errorCount += 1;
+            if (!firstInvalidEl) {
+              firstInvalidEl =
+                name === 'rating'
+                  ? fbForm.querySelector('input[name="rating"]')
+                  : fbFields[name];
+            }
+          }
+        });
+
+        if (errorCount > 0) {
+          event.preventDefault();
+          const msg =
+            'Please fix ' +
+            errorCount +
+            ' feedback ' +
+            (errorCount === 1 ? 'error' : 'errors') +
+            ' before submitting.';
+          setFormAlert('fb-dynamic-alert', 'fb-dynamic-alert-text', msg, false);
+          showNotification(msg, 'error');
+          if (firstInvalidEl) firstInvalidEl.focus();
+        } else {
+          setFormAlert(
+            'fb-dynamic-alert',
+            'fb-dynamic-alert-text',
+            'Feedback validated! Submitting...',
+            true
+          );
+          showNotification('Feedback validated — submitting...', 'success');
+        }
+      });
+    }
+  })();
+</script>
+
+<%- include('partials/footer') %>

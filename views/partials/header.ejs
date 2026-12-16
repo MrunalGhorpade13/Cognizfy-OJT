@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title><%= typeof pageTitle !== 'undefined' ? pageTitle : 'Cognifyz Web App' %></title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="/" class="brand">
+        <span class="brand-badge">CF</span>
+        <span class="brand-text">Cognifyz Portal</span>
+      </a>
+
+      <button
+        type="button"
+        id="navToggle"
+        class="nav-toggle"
+        aria-expanded="false"
+        aria-controls="primaryNav"
+        aria-label="Toggle navigation menu"
+      >
+        <span class="nav-toggle-bars" aria-hidden="true">
+          <span></span>
+          <span></span>
+          <span></span>
+        </span>
+      </button>
+
+      <nav id="primaryNav" class="site-nav" aria-label="Primary Navigation">
+        <a href="/" class="nav-link <%= activePage === 'home' ? 'is-active' : '' %>">Forms</a>
+        <a href="/#registration-section" class="nav-link" data-nav-target="registration">Register</a>
+        <a href="/#feedback-section" class="nav-link" data-nav-target="feedback">Feedback</a>
+        <a href="/submissions" class="nav-link <%= activePage === 'submissions' ? 'is-active' : '' %>">Submissions</a>
+      </nav>
+    </div>
+  </header>
+
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <main class="container main-content">

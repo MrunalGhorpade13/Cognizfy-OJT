@@ -1,0 +1,17 @@
+<%- include('partials/header') %>
+
+<section class="card error-page">
+  <div class="error-code"><%= typeof statusCode !== 'undefined' ? statusCode : 404 %></div>
+  <h1><%= typeof errorTitle !== 'undefined' ? errorTitle : 'Page Not Found' %></h1>
+  <p class="muted-text">
+    <%= typeof errorMessage !== 'undefined'
+      ? errorMessage
+      : 'The page you are looking for does not exist or may have been moved.' %>
+  </p>
+  <div class="actions-row">
+    <a href="/" class="btn btn-primary">Back to Home</a>
+    <a href="/submissions" class="btn btn-secondary">View Submissions</a>
+  </div>
+</section>
+
+<%- include('partials/footer') %>

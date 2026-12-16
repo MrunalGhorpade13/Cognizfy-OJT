@@ -1,0 +1,186 @@
+<%- include('partials/header') %>
+
+<div class="page-intro">
+  <div>
+    <h1>Stored Submissions</h1>
+    <p class="muted-text">
+      Live records held in server memory. Passwords are never stored or displayed in plain text.
+    </p>
+  </div>
+  <a href="/" class="btn btn-primary">New Submission</a>
+</div>
+
+<!-- Client-Side Navigation & Filter Bar (Task 4) -->
+<div class="submissions-controls">
+  <div class="client-tabs" role="tablist" aria-label="Filter submissions by section">
+    <button type="button" class="client-tab is-active" data-sub-filter="all" role="tab" aria-selected="true">
+      All (<%= users.length + feedbacks.length %>)
+    </button>
+    <button type="button" class="client-tab" data-sub-filter="users" role="tab" aria-selected="false">
+      Users (<%= users.length %>)
+    </button>
+    <button type="button" class="client-tab" data-sub-filter="feedback" role="tab" aria-selected="false">
+      Feedback (<%= feedbacks.length %>)
+    </button>
+  </div>
+
+  <div class="search-input-wrap">
+    <input
+      type="text"
+      id="submissions-search"
+      placeholder="Filter by name, email, course, or message..."
+      aria-label="Filter stored submissions"
+    />
+  </div>
+</div>
+
+<section id="users-section" class="card submissions-section">
+  <div class="section-header">
+    <h2>Registered Users</h2>
+    <span class="count-badge" id="users-visible-count"><%= users.length %></span>
+  </div>
+
+  <% if (users.length === 0) { %>
+    <p class="empty-state">No registrations recorded yet. Submit the registration form to see records here.</p>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Full Name</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Age</th>
+            <th>Password</th>
+            <th>Gender</th>
+            <th>Course</th>
+            <th>Interests</th>
+            <th>Created At</th>
+          </tr>
+        </thead>
+        <tbody id="users-table-body">
+          <% users.forEach((user) => { %>
+            <tr class="filterable-user-row">
+              <td>#<%= user.id %></td>
+              <td><%= user.fullName %></td>
+              <td><%= user.email %></td>
+              <td><%= user.phone %></td>
+              <td><%= user.age %></td>
+              <td><span class="masked-secret"><%= user.maskedPassword %></span></td>
+              <td><%= user.gender %></td>
+              <td><%= user.course %></td>
+              <td>
+                <% if (user.interests && user.interests.length > 0) { %>
+                  <%= user.interests.join(', ') %>
+                <% } else { %>
+                  <span class="muted-text">None</span>
+                <% } %>
+              </td>
+              <td><%= new Date(user.createdAt).toLocaleString() %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+    <p id="users-no-match" class="empty-state is-hidden-panel">No matching registered users found.</p>
+  <% } %>
+</section>
+
+<section id="feedback-list-section" class="card submissions-section">
+  <div class="section-header">
+    <h2>Feedback Entries</h2>
+    <span class="count-badge" id="feedback-visible-count"><%= feedbacks.length %></span>
+  </div>
+
+  <% if (feedbacks.length === 0) { %>
+    <p class="empty-state">No feedback entries recorded yet. Submit the feedback form to see records here.</p>
+  <% } else { %>
+    <div class="feedback-grid" id="feedback-grid">
+      <% feedbacks.forEach((item) => { %>
+        <article class="feedback-item filterable-feedback-item">
+          <div class="feedback-top">
+            <div>
+              <strong><%= item.name %></strong>
+              <span class="muted-text">(<%= item.email %>)</span>
+            </div>
+            <span class="rating-badge">Rating: <%= item.rating %>/5</span>
+          </div>
+          <p class="feedback-body preserve-lines"><%= item.message %></p>
+          <div class="feedback-meta">
+            <span>ID #<%= item.id %></span>
+            <span><%= new Date(item.createdAt).toLocaleString() %></span>
+          </div>
+        </article>
+      <% }) %>
+    </div>
+    <p id="feedback-no-match" class="empty-state is-hidden-panel">No matching feedback entries found.</p>
+  <% } %>
+</section>
+
+<script>
+  (function () {
+    const filterButtons = document.querySelectorAll('[data-sub-filter]');
+    const usersSection = document.getElementById('users-section');
+    const feedbackSection = document.getElementById('feedback-list-section');
+    const searchInput = document.getElementById('submissions-search');
+    const userRows = document.querySelectorAll('.filterable-user-row');
+    const feedbackItems = document.querySelectorAll('.filterable-feedback-item');
+    const usersVisibleCount = document.getElementById('users-visible-count');
+    const feedbackVisibleCount = document.getElementById('feedback-visible-count');
+    const usersNoMatch = document.getElementById('users-no-match');
+    const feedbackNoMatch = document.getElementById('feedback-no-match');
+
+    filterButtons.forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const target = btn.getAttribute('data-sub-filter');
+        filterButtons.forEach(function (b) {
+          const active = b === btn;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+
+        if (usersSection) {
+          usersSection.classList.toggle('is-hidden-panel', target === 'feedback');
+        }
+        if (feedbackSection) {
+          feedbackSection.classList.toggle('is-hidden-panel', target === 'users');
+        }
+      });
+    });
+
+    if (searchInput) {
+      searchInput.addEventListener('input', function () {
+        const query = searchInput.value.trim().toLowerCase();
+
+        let visibleUsers = 0;
+        userRows.forEach(function (row) {
+          const match = !query || row.textContent.toLowerCase().includes(query);
+          row.classList.toggle('is-hidden-panel', !match);
+          if (match) visibleUsers += 1;
+        });
+        if (usersVisibleCount && userRows.length > 0) {
+          usersVisibleCount.textContent = String(visibleUsers);
+        }
+        if (usersNoMatch && userRows.length > 0) {
+          usersNoMatch.classList.toggle('is-hidden-panel', visibleUsers > 0);
+        }
+
+        let visibleFeedback = 0;
+        feedbackItems.forEach(function (item) {
+          const match = !query || item.textContent.toLowerCase().includes(query);
+          item.classList.toggle('is-hidden-panel', !match);
+          if (match) visibleFeedback += 1;
+        });
+        if (feedbackVisibleCount && feedbackItems.length > 0) {
+          feedbackVisibleCount.textContent = String(visibleFeedback);
+        }
+        if (feedbackNoMatch && feedbackItems.length > 0) {
+          feedbackNoMatch.classList.toggle('is-hidden-panel', visibleFeedback > 0);
+        }
+      });
+    }
+  })();
+</script>
+
+<%- include('partials/footer') %>

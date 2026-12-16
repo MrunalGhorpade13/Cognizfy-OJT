@@ -1,0 +1,40 @@
+  </main>
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>Cognifyz Full Stack Tasks 1&ndash;4 &mdash; Node.js, Express &amp; EJS</p>
+      <p class="footer-note">Responsive UI &bull; Live validation &bull; Server-side verification</p>
+    </div>
+  </footer>
+  <script>
+    (function () {
+      // Responsive mobile navigation toggle (Task 3)
+      const navToggle = document.getElementById('navToggle');
+      const primaryNav = document.getElementById('primaryNav');
+
+      if (navToggle && primaryNav) {
+        function closeNav() {
+          navToggle.setAttribute('aria-expanded', 'false');
+          primaryNav.classList.remove('is-open');
+        }
+
+        navToggle.addEventListener('click', function () {
+          const isOpen = navToggle.getAttribute('aria-expanded') === 'true';
+          navToggle.setAttribute('aria-expanded', String(!isOpen));
+          primaryNav.classList.toggle('is-open', !isOpen);
+        });
+
+        // Close mobile drawer when clicking a link or pressing Escape
+        primaryNav.addEventListener('click', function (e) {
+          if (e.target && e.target.classList && e.target.classList.contains('nav-link')) {
+            closeNav();
+          }
+        });
+
+        document.addEventListener('keydown', function (e) {
+          if (e.key === 'Escape') closeNav();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

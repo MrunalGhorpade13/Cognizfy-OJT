@@ -1,0 +1,100 @@
+<%- include('partials/header') %>
+
+<section class="card success-card">
+  <div class="status-pill status-pill-success">Submission Saved</div>
+
+  <% if (submissionType === 'registration') { %>
+    <h1>Registration Successful</h1>
+    <p class="muted-text">
+      Thank you, <strong><%= record.fullName %></strong>. Your registration has been recorded.
+    </p>
+
+    <dl class="summary-list">
+      <div class="summary-item">
+        <dt>Record ID</dt>
+        <dd>#<%= record.id %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Full Name</dt>
+        <dd><%= record.fullName %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Email</dt>
+        <dd><%= record.email %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Phone</dt>
+        <dd><%= record.phone %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Age</dt>
+        <dd><%= record.age %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Password</dt>
+        <dd><span class="masked-secret"><%= record.maskedPassword %></span></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Gender</dt>
+        <dd><%= record.gender %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Course</dt>
+        <dd><%= record.course %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Interests</dt>
+        <dd>
+          <% if (record.interests && record.interests.length > 0) { %>
+            <%= record.interests.join(', ') %>
+          <% } else { %>
+            None selected
+          <% } %>
+        </dd>
+      </div>
+      <div class="summary-item">
+        <dt>Submitted At</dt>
+        <dd><%= new Date(record.createdAt).toLocaleString() %></dd>
+      </div>
+    </dl>
+  <% } else { %>
+    <h1>Feedback Submitted</h1>
+    <p class="muted-text">
+      Thank you, <strong><%= record.name %></strong>. We appreciate your feedback!
+    </p>
+
+    <dl class="summary-list">
+      <div class="summary-item">
+        <dt>Feedback ID</dt>
+        <dd>#<%= record.id %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Name</dt>
+        <dd><%= record.name %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Email</dt>
+        <dd><%= record.email %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Rating</dt>
+        <dd><%= record.rating %> / 5</dd>
+      </div>
+      <div class="summary-item">
+        <dt>Message</dt>
+        <dd class="preserve-lines"><%= record.message %></dd>
+      </div>
+      <div class="summary-item">
+        <dt>Submitted At</dt>
+        <dd><%= new Date(record.createdAt).toLocaleString() %></dd>
+      </div>
+    </dl>
+  <% } %>
+
+  <div class="actions-row">
+    <a href="/" class="btn btn-primary">Submit Another Response</a>
+    <a href="/submissions" class="btn btn-secondary">View All Submissions</a>
+  </div>
+</section>
+
+<%- include('partials/footer') %>
